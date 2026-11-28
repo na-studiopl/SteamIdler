@@ -1,0 +1,42 @@
+name: build
+
+# Every push and pull request is checked and built. Pushing a tag such as v1.0.0 also publishes a release.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Check the translations
+        shell: pwsh
+        run: ./tools/check-languages.ps1
+
+      - name: Build
+        shell: pwsh
+        run: |
+          # A release takes its version number from the tag.
+          $options = @()
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $options += "-p:Version=$($env:GITHUB_REF_NAME.Substring(1))" }
+          dotnet publish SteamIdler.csproj -c Release -r win-x64 --self-contained false -p:DebugType=none -o out @options
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path out/*, LICENSE -DestinationPath SteamIdler-win-x64.zip
+          gh release create $env:GITHUB_REF_NAME SteamIdler-win-x64.zip --title "SteamIdler $env:GITHUB_REF_NAME" --generate-notes --verify-tag

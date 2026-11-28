@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+publish/
+out/
+*.zip
+
+# Your own notes and files, never uploaded
+local/
+
+# Hidden files and folders hold the settings of local tools. Only these belong to the project.
+.*
+!.gitignore
+!.gitattributes
+!.github/
+
+*.user
+*.suo
+*.log
